@@ -18,6 +18,12 @@ Cambia en tu cliente:
   https://fc.dgii.gov.do   ->  http://127.0.0.1:4100
 ```
 
+O con Docker, si tu equipo no usa Node (.NET, PHP, Python…):
+
+```bash
+docker run --rm -p 4100:4100 ghcr.io/saintsluis/dgii-ecf-sim
+```
+
 Las rutas son las mismas de la DGII, así que solo cambias la URL base.
 
 > Las respuestas no tienen validez fiscal. Este proyecto no está afiliado a la DGII.
