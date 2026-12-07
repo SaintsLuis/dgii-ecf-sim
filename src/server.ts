@@ -3,6 +3,7 @@ import { randomBytes, randomUUID, createHmac } from 'node:crypto';
 import { Readable } from 'node:stream';
 import type { AddressInfo } from 'node:net';
 import { parse, text, schemaKey, validateXsd, verifySignature } from './xml.js';
+import { cuadratura } from './rules.js';
 
 export type Scenario = 'aceptado' | 'rechazado' | 'condicional' | 'error-500' | 'lento' | 'token-vencido';
 export const SCENARIOS: Scenario[] = ['aceptado', 'rechazado', 'condicional', 'error-500', 'lento', 'token-vencido'];
@@ -31,7 +32,7 @@ interface Doc {
 
 const ESTADO = { 0: 'No encontrado', 1: 'Aceptado', 2: 'Rechazado', 3: 'En Proceso', 4: 'Aceptado Condicional' } as const;
 // Simulator message codes. They are NOT the DGII catalog.
-const MSG = { xsd: 1001, firma: 1002, secuencia: 1003, forzado: 1004, condicional: 1005 };
+const MSG = { xsd: 1001, firma: 1002, secuencia: 1003, forzado: 1004, condicional: 1005, cuadratura: 1006 };
 const AUX = new Set(['consultaestado', 'consultatrackids', 'consultadirectorio', 'anulacionrangos']);
 
 /** Local time in Santo Domingo (UTC-4, no DST) in the format DGII uses. */
@@ -94,8 +95,11 @@ export function createSimulator(opts: Options = {}) {
       mensajes.push({ valor: `El e-NCF ${encf} ya fue utilizado.`, codigo: MSG.secuencia });
     }
     if (scenario === 'rechazado') mensajes.push({ valor: 'Rechazo forzado por el simulador.', codigo: MSG.forzado });
-    const codigo = mensajes.length ? 2 : scenario === 'condicional' ? 4 : 1;
-    if (codigo === 4) mensajes.push({ valor: 'Aceptado condicional forzado por el simulador.', codigo: MSG.condicional });
+    // Totals off beyond tolerance: the DGII accepts conditionally (Informe Técnico §12), it does not reject.
+    const cuadre = mensajes.length || kind !== 'ecf' ? [] : cuadratura(doc).map((valor) => ({ valor, codigo: MSG.cuadratura }));
+    const codigo = mensajes.length ? 2 : scenario === 'condicional' || cuadre.length ? 4 : 1;
+    mensajes.push(...cuadre);
+    if (codigo === 4 && scenario === 'condicional') mensajes.push({ valor: 'Aceptado condicional forzado por el simulador.', codigo: MSG.condicional });
     const d: Doc = {
       kind, rnc, encf, tipo: text(doc, 'TipoeCF'), codigo, mensajes, polls: kind === 'ecf' ? polls : 0,
       fechaRecepcion: rdNow(), montoTotal: Number(text(doc, 'MontoTotal')) || 0, totalITBIS: Number(text(doc, 'TotalITBIS')) || 0,

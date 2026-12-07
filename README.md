@@ -31,6 +31,7 @@ No es un mock que dice "sí" a todo. Cada documento pasa por lo mismo que en la 
 - **Semilla**: solo acepta semillas que emitió, firmadas, sin vencer y una sola vez.
 - **Token**: los servicios exigen `Authorization: Bearer`, y el token vence.
 - **Secuencia**: un e-NCF ya aceptado se rechaza si lo reenvías.
+- **Cuadratura de montos e ITBIS**: revisa que cada `MontoItem` sea precio × cantidad − descuento + recargo, que los montos gravados y exentos sumen las líneas, que `TotalITBIS1/2/3` sea el monto gravado por la tasa y que `MontoTotal` cuadre. Usa la tolerancia oficial (±1 por línea y, en totales, tantas unidades como líneas tenga el detalle). Igual que la DGII, si no cuadra la factura sale **Aceptado Condicional** con el detalle del descuadre; no se rechaza. Ver [reglas](#de-dónde-salen-las-reglas).
 - **CerteCF**: igual que la DGII, no expone ConsultaEstado, ConsultaTrackIds, ConsultaDirectorio ni AnulacionRangos (devuelve 404).
 
 El certificado no se compara contra la lista de INDOTEL: sirve uno autofirmado.
@@ -114,11 +115,20 @@ await ecf.authenticate();
 
 ## Lo que todavía no hace
 
-- La forma de las respuestas sale de SDKs públicos y de la documentación de la DGII. Los **códigos de los mensajes de rechazo son del simulador** (1001 XSD, 1002 firma, 1003 secuencia usada…), no el catálogo de la DGII.
-- No valida reglas de negocio más allá del XSD (por ejemplo, cálculo de ITBIS o que el RNC exista).
+- La forma de las respuestas sale de SDKs públicos y de la documentación de la DGII. Los **códigos de los mensajes de rechazo son del simulador** (1001 XSD, 1002 firma, 1003 secuencia usada, 1006 cuadratura…), no el catálogo de la DGII.
+- La cuadratura se salta cuando cambia la base del cálculo y no puede revisarse sin riesgo de falsas alarmas: descuentos o recargos globales, precios con ITBIS incluido (`IndicadorMontoGravado=1`), Norma 10-07 o impuestos adicionales (ISC). Tampoco revisa que el RNC exista.
 - Falta: consulta de directorio, el lado receptor B2B (`/fe/recepcion`, ARECF) y el set de pruebas de certificación.
 
 Si ves una respuesta que no coincide con la DGII real, abre un issue con lo que respondió la DGII.
+
+## De dónde salen las reglas
+
+Las reglas de cuadratura salen de dos documentos oficiales de la DGII:
+
+- [Formato Comprobante Fiscal Electrónico (e-CF) v1.0](https://dgii.gov.do/cicloContribuyente/facturacion/comprobantesFiscalesElectronicosE-CF/Documentacin%20sobre%20eCF/Formatos%20XML/Formato%20Comprobante%20Fiscal%20Electr%C3%B3nico%20(e-CF)%20v1.0.pdf), secciones Totales y Detalle: `MontoItem`, `MontoGravadoI1/2/3`, `MontoExento`, `TotalITBIS1/2/3`, `TotalITBIS` y `MontoTotal`.
+- [Informe Técnico e-CF v1.0](https://dgii.gov.do/cicloContribuyente/facturacion/comprobantesFiscalesElectronicosE-CF/Documentacin%20sobre%20eCF/Informe%20y%20Descripci%C3%B3n%20T%C3%A9cnica/Informe%20T%C3%A9cnico%20e-CF%20v1.0.pdf), §12 "Regla de tolerancia. Cuadratura" y §13 "Regla de redondeo".
+
+Si una regla del simulador no coincide con lo que hace la DGII real, es un bug: abre un issue.
 
 ## Créditos
 

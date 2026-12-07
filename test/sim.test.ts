@@ -114,6 +114,25 @@ test('RFCE: respuesta inmediata y consulta con código de seguridad', async () =
   assert.equal(q.codigo, 1);
 });
 
+test('cuadratura: ITBIS mal calculado da Aceptado Condicional; dentro de la tolerancia, Aceptado', async () => {
+  const base = fx('e31-credito-fiscal.xml');
+  const enviar = async (encf: string, xml: string) => {
+    const { trackId } = await (await post('/ecf/recepcion/api/FacturasElectronicas', sign(xml.replace(/<eNCF>[^<]*<\/eNCF>/, `<eNCF>${encf}</eNCF>`)))).json();
+    await get(`/ecf/consultaresultado/api/Consultas/Estado?TrackId=${trackId}`);
+    return get(`/ecf/consultaresultado/api/Consultas/Estado?TrackId=${trackId}`).then((x) => x.json());
+  };
+  const mal = await enviar('E310000000010', base.replace('<TotalITBIS1>180.00<', '<TotalITBIS1>170.00<'));
+  assert.equal(mal.estado, 'Aceptado Condicional');
+  assert.ok(mal.mensajes.some((m: any) => /TotalITBIS1: declarado 170.00, calculado 180.00/.test(m.valor)), JSON.stringify(mal.mensajes));
+
+  const linea = await enviar('E310000000011', base.replace('<MontoItem>1000.00<', '<MontoItem>990.00<'));
+  assert.equal(linea.estado, 'Aceptado Condicional');
+  assert.ok(linea.mensajes.some((m: any) => /Línea 1 MontoItem/.test(m.valor)));
+
+  const casi = await enviar('E310000000012', base.replace('<TotalITBIS1>180.00<', '<TotalITBIS1>180.80<'));
+  assert.equal(casi.estado, 'Aceptado', JSON.stringify(casi.mensajes));
+});
+
 test('CerteCF no expone servicios auxiliares', async () => {
   assert.equal((await get('/certecf/consultatrackids/api/TrackIds/Consulta?RncEmisor=1&Encf=E31')).status, 404);
 });
