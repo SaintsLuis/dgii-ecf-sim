@@ -36,7 +36,10 @@ const { url } = await startSimulator({
   port: Number(values.port), host: values.host, polls: Number(values.polls), seedTtl: Number(values['seed-ttl']),
   tokenTtl: Number(values['token-ttl']), slowMs: Number(values['slow-ms']),
 });
-console.log(`Simulador DGII e-CF escuchando en ${url}
+const local = ['127.0.0.1', 'localhost', '::1'].includes(values.host!);
+const port = new URL(url).port;
+console.log(`Simulador DGII e-CF escuchando en ${local ? url : `${values.host}:${port}`}${local ? '' : `
+(En Docker, desde tu máquina usa http://localhost:<puerto que publicaste con -p>; con -p ${port}:${port} es http://localhost:${port})`}
 
 Cambia en tu cliente:
   https://ecf.dgii.gov.do  ->  ${url}
