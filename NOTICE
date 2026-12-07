@@ -1,0 +1,15 @@
+dgii-ecf-sim incluye material de terceros:
+
+- schemas/*.xsd: esquemas oficiales de Facturación Electrónica publicados por la
+  Dirección General de Impuestos Internos (DGII) de República Dominicana. Se copiaron
+  sin cambios desde RouxelDev/dgii-ecf-rd. El simulador corrige en memoria tres
+  incompatibilidades de sintaxis con libxml2; los archivos no se alteran.
+
+- test/fixtures/*.xml y la corrección de los XSD en src/xml.ts provienen de
+  RouxelDev/dgii-ecf-rd (https://github.com/RouxelDev/dgii-ecf-rd),
+  MIT License, Copyright (c) 2026 RouxelDev / UrbanStock Contributors.
+
+- test/fixtures/test-key.pem y test-cert.pem: certificado autofirmado de prueba,
+  creado para este proyecto. No es un certificado real ni sirve ante la DGII.
+
+Este proyecto no está afiliado ni respaldado por la DGII.
