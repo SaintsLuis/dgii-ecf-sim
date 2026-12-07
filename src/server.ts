@@ -32,7 +32,7 @@ interface Doc {
 
 const ESTADO = { 0: 'No encontrado', 1: 'Aceptado', 2: 'Rechazado', 3: 'En Proceso', 4: 'Aceptado Condicional' } as const;
 // Simulator message codes. They are NOT the DGII catalog.
-const MSG = { xsd: 1001, firma: 1002, secuencia: 1003, forzado: 1004, condicional: 1005, cuadratura: 1006 };
+const MSG = { xsd: 1001, firma: 1002, secuencia: 1003, forzado: 1004, condicional: 1005, cuadratura: 1006, referencia: 1007 };
 const AUX = new Set(['consultaestado', 'consultatrackids', 'consultadirectorio', 'anulacionrangos']);
 
 /** Local time in Santo Domingo (UTC-4, no DST) in the format DGII uses. */
@@ -94,6 +94,19 @@ export function createSimulator(opts: Options = {}) {
     if (docs.some((d) => d.rnc === rnc && d.encf === encf && d.codigo !== 2)) {
       mensajes.push({ valor: `El e-NCF ${encf} ya fue utilizado.`, codigo: MSG.secuencia });
     }
+    // Formato e-CF v1.0, Información de Referencia: the modified NCF must have been sent to the DGII before.
+    // Only electronic ones can be checked here; paper NCF (A/B...) are not known to the simulator.
+    const tipo = text(doc, 'TipoeCF'), ref = text(doc, 'NCFModificado');
+    if (kind === 'ecf' && (tipo === '33' || tipo === '34')) {
+      if (!['1', '2', '3'].includes(text(doc, 'CodigoModificacion'))) mensajes.push({ valor: 'CodigoModificacion debe ser 1, 2 o 3 en una nota de crédito o débito.', codigo: MSG.referencia });
+      if (!ref) mensajes.push({ valor: 'Falta NCFModificado en InformacionReferencia.', codigo: MSG.referencia });
+    }
+    if (kind === 'ecf' && ref.startsWith('E')) {
+      const rncRef = text(doc, 'RNCOtroContribuyente') || rnc;
+      if (!docs.some((d) => d.rnc === rncRef && d.encf === ref && d.codigo !== 2)) {
+        mensajes.push({ valor: `El NCFModificado ${ref} no fue recibido antes (o fue rechazado).`, codigo: MSG.referencia });
+      }
+    }
     if (scenario === 'rechazado') mensajes.push({ valor: 'Rechazo forzado por el simulador.', codigo: MSG.forzado });
     // Totals off beyond tolerance: the DGII accepts conditionally (Informe Técnico §12), it does not reject.
     const cuadre = mensajes.length || kind !== 'ecf' ? [] : cuadratura(doc).map((valor) => ({ valor, codigo: MSG.cuadratura }));
@@ -101,7 +114,7 @@ export function createSimulator(opts: Options = {}) {
     mensajes.push(...cuadre);
     if (codigo === 4 && scenario === 'condicional') mensajes.push({ valor: 'Aceptado condicional forzado por el simulador.', codigo: MSG.condicional });
     const d: Doc = {
-      kind, rnc, encf, tipo: text(doc, 'TipoeCF'), codigo, mensajes, polls: kind === 'ecf' ? polls : 0,
+      kind, rnc, encf, tipo, codigo, mensajes, polls: kind === 'ecf' ? polls : 0,
       fechaRecepcion: rdNow(), montoTotal: Number(text(doc, 'MontoTotal')) || 0, totalITBIS: Number(text(doc, 'TotalITBIS')) || 0,
       fechaEmision: text(doc, 'FechaEmision'), fechaFirma: text(doc, 'FechaHoraFirma'), rncComprador: text(doc, 'RNCComprador'),
       codigoSeguridad: kind === 'rfce' ? text(doc, 'CodigoSeguridadeCF') : text(doc, 'SignatureValue').replace(/\s+/g, '').slice(0, 6),

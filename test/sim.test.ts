@@ -133,6 +133,22 @@ test('cuadratura: ITBIS mal calculado da Aceptado Condicional; dentro de la tole
   assert.equal(casi.estado, 'Aceptado', JSON.stringify(casi.mensajes));
 });
 
+test('nota de crédito: NCFModificado debe haber sido recibido antes', async () => {
+  const enviar = async (encf: string, ref: string) => {
+    const xml = fx('e34-nota-credito.xml').replace(/<eNCF>[^<]*<\/eNCF>/, `<eNCF>${encf}</eNCF>`).replace(/<NCFModificado>[^<]*</, `<NCFModificado>${ref}<`);
+    const { trackId } = await (await post('/ecf/recepcion/api/FacturasElectronicas', sign(xml))).json();
+    await get(`/ecf/consultaresultado/api/Consultas/Estado?TrackId=${trackId}`);
+    return get(`/ecf/consultaresultado/api/Consultas/Estado?TrackId=${trackId}`).then((x) => x.json());
+  };
+  const huerfana = await enviar('E340000000020', 'E310000009999');
+  assert.equal(huerfana.estado, 'Rechazado');
+  assert.ok(huerfana.mensajes.some((m: any) => m.codigo === 1007 && /E310000009999/.test(m.valor)), JSON.stringify(huerfana.mensajes));
+  // E310000000001 was accepted in an earlier test.
+  assert.equal((await enviar('E340000000021', 'E310000000001')).estado, 'Aceptado');
+  // Paper NCF can't be checked: accepted.
+  assert.equal((await enviar('E340000000022', 'B0100000123')).estado, 'Aceptado');
+});
+
 test('CerteCF no expone servicios auxiliares', async () => {
   assert.equal((await get('/certecf/consultatrackids/api/TrackIds/Consulta?RncEmisor=1&Encf=E31')).status, 404);
 });

@@ -38,6 +38,7 @@ No es un mock que dice "sí" a todo. Cada documento pasa por lo mismo que en la 
 - **Token**: los servicios exigen `Authorization: Bearer`, y el token vence.
 - **Secuencia**: un e-NCF ya aceptado se rechaza si lo reenvías.
 - **Cuadratura de montos e ITBIS**: revisa que cada `MontoItem` sea precio × cantidad − descuento + recargo, que los montos gravados y exentos sumen las líneas, que `TotalITBIS1/2/3` sea el monto gravado por la tasa y que `MontoTotal` cuadre. Usa la tolerancia oficial (±1 por línea y, en totales, tantas unidades como líneas tenga el detalle). Igual que la DGII, si no cuadra la factura sale **Aceptado Condicional** con el detalle del descuadre; no se rechaza. Ver [reglas](#de-dónde-salen-las-reglas).
+- **Notas de crédito y débito (33 y 34)**: exigen `NCFModificado` y `CodigoModificacion` 1, 2 o 3, y el e-NCF modificado tiene que haber llegado antes al simulador sin rechazo (del mismo RNC, o del `RNCOtroContribuyente`). Si no, se rechazan, como en la DGII. Los NCF en papel (B01…) se aceptan sin revisar porque el simulador no los conoce.
 - **CerteCF**: igual que la DGII, no expone ConsultaEstado, ConsultaTrackIds, ConsultaDirectorio ni AnulacionRangos (devuelve 404).
 
 El certificado no se compara contra la lista de INDOTEL: sirve uno autofirmado.
@@ -121,7 +122,7 @@ await ecf.authenticate();
 
 ## Lo que todavía no hace
 
-- La forma de las respuestas sale de SDKs públicos y de la documentación de la DGII. Los **códigos de los mensajes de rechazo son del simulador** (1001 XSD, 1002 firma, 1003 secuencia usada, 1006 cuadratura…), no el catálogo de la DGII.
+- La forma de las respuestas sale de SDKs públicos y de la documentación de la DGII. Los **códigos de los mensajes de rechazo son del simulador** (1001 XSD, 1002 firma, 1003 secuencia usada, 1006 cuadratura, 1007 referencia de nota de crédito o débito…), no el catálogo de la DGII.
 - La cuadratura se salta cuando cambia la base del cálculo y no puede revisarse sin riesgo de falsas alarmas: descuentos o recargos globales, precios con ITBIS incluido (`IndicadorMontoGravado=1`), Norma 10-07 o impuestos adicionales (ISC). Tampoco revisa que el RNC exista.
 - Falta: consulta de directorio, el lado receptor B2B (`/fe/recepcion`, ARECF) y el set de pruebas de certificación.
 
