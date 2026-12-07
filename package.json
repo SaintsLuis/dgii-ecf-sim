@@ -1,6 +1,6 @@
 {
   "name": "@saintsluis/dgii-ecf-sim",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Simulador local de los servicios de Facturación Electrónica (e-CF) de la DGII de República Dominicana. Prueba tu integración sin certificado ni internet.",
   "type": "module",
   "bin": {
